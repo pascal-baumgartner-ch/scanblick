@@ -107,3 +107,6 @@ h2:focus{outline:none}
 .grid li.hole{opacity:.25}
 .ghost{position:fixed;z-index:20;pointer-events:none;transform:scale(1.06);filter:drop-shadow(0 12px 24px #0005);transition:none}
 .ghost img{max-width:100%;max-height:100%;background:#fff;border-radius:3px}
+.pmseg{margin-top:14px}.small{font-size:13.5px}
+#selBar .icon:disabled,#selBar .primary:disabled{opacity:.4}
+.actions .second,.actions .primary{padding:0 10px;white-space:nowrap}

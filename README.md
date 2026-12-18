@@ -58,14 +58,16 @@ Alle Dateien der App liegen im Ordner `app/`.
 | `g4.js` | Komprimiert Schwarzweiss-Seiten verlustfrei |
 | `pdf.js` | Erstellt das PDF mit unsichtbarer Textebene |
 | `ocr.js` | Steuert die Texterkennung |
+| `pdfjs/` | PDF.js von Mozilla: öffnet importierte PDFs (Apache-2.0, Lizenz liegt bei) |
 | `*.traineddata.gz` | Sprachdaten von Tesseract (tessdata_fast, Apache-Lizenz 2.0) |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline-Betrieb und App-Symbol |
 
-Der angefangene Scan liegt im Speicher von Safari auf dem iPhone, damit er nicht verloren geht, wenn iOS die App schliesst. Er wird mit «Verwerfen» oder nach dem Teilen gelöscht.
+Dokumente und Seiten liegen im Speicher von Safari auf dem iPhone (IndexedDB). Wer in Safari die Websitedaten löscht, löscht auch die Scans.
 
 ## Verwendete Bibliotheken
 
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 und [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 6.0.0, Apache-2.0
+- [PDF.js](https://github.com/mozilla/pdf.js) 6.2.108 (legacy-Build), Apache-2.0, nur für den PDF-Import
 - [Tesseract-Sprachdaten](https://github.com/tesseract-ocr/tessdata_fast) (Deutsch, Englisch, Französisch, Italienisch), Apache-2.0
 
 Alles andere (Blatterkennung, Begradigung, Filter, Fax-Kompression, PDF) ist ohne fremde Bibliotheken geschrieben.
