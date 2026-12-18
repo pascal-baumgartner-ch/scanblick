@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Die App darf nur mit sich selbst sprechen: Scans können nirgends hingeschickt werden. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Scanner</title>
+<meta name="description" content="Dokumente scannen, begradigen und als PDF teilen. Ohne Konto, ohne Werbung, alles auf dem Gerät.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scanner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7">
+<script src="theme.js"></script>
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.3-2h6.4l1.3 2h2A1.5 1.5 0 0 1 20 8.500v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.500z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M8.3 7 12 3.3 15.7 7M8 10.500H5.500v10h13v-10H16"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.400M19.8 3.500v4h-4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.500h15M9.5 6V4h5v2M6.5 6.500l.8 13.500h9.400l.8-13.500M10.2 10v6.500M13.8 10v6.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.3 2.7-.7.6 2.7 2.6 1-.9 2.6 1.9 2-1.9 2 .9 2.6-2.6 1-.6 2.7-2.7-.7L12 21.2l-1.6-2.3-2.7.7-.6-2.7-2.6-1 .9-2.6-1.9-2 1.9-2-.9-2.6 2.6-1 .6-2.7 2.7.7z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 4.5 16.5 12 9 19.5"/></symbol>
+  <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.500 3.5 3 3-2.500L20 17"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.500V17h14.500M2.5 7H17v14.5"/></symbol>
+</svg>
+
+<input type="file" id="lib" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+<input type="file" id="cam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
+
+<main id="home" class="screen">
+  <header class="big"><h1>Scanner</h1><span class="hb"><button id="selectDocs" class="plain" hidden>Auswählen</button><button id="openSettings" class="round" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button></span></header>
+  <section id="empty" class="empty">
+    <div class="sheetart" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <h2>Noch keine Dokumente</h2>
+    <p>Fotografiere ein Dokument oder eine Quittung. Die App schneidet zu und richtet Text und Linien gerade.</p>
+  </section>
+  <ul id="docs" class="list" aria-label="Dokumente"></ul>
+  <footer id="homeBar" class="bar"><button id="newDoc" class="primary"><svg><use href="#i-camera"/></svg><span>Neues Dokument</span></button><button id="newFromLib" class="icon" aria-label="Neues Dokument aus Fotos"><svg><use href="#i-photos"/></svg></button></footer>
+  <footer id="selBar" class="bar" hidden><span id="selInfo" class="selinfo">Dokumente antippen</span><button id="merge" class="primary" disabled>Zusammenführen</button></footer>
+</main>
+
+<main id="doc" class="screen" hidden>
+  <header class="nav"><button id="docBack" class="plain back" aria-label="Zurück zu den Dokumenten"><svg><use href="#i-back"/></svg></button><h1 id="docTitle"></h1><button id="docShare" class="plain strong">Teilen</button></header>
+  <p id="sortHint" class="sorthint" hidden>Zum Verschieben eine Seite gedrückt halten und ziehen.</p>
+  <ol id="grid" class="grid" aria-label="Seiten"></ol>
+  <footer class="bar"><button id="docDel" class="icon danger" aria-label="Dokument löschen"><svg><use href="#i-trash"/></svg></button><button id="addPage" class="primary"><svg><use href="#i-camera"/></svg><span>Seite hinzufügen</span></button><button id="addLib" class="icon" aria-label="Seiten aus Fotos hinzufügen"><svg><use href="#i-photos"/></svg></button></footer>
+</main>
+
+<main id="crop" class="screen dark" hidden>
+  <header class="nav"><button id="cropCancel" class="plain">Abbrechen</button><h1>Zuschneiden</h1><button id="cropOk" class="plain strong">Weiter</button></header>
+  <div id="stage" class="stage"><canvas id="photo"></canvas><svg id="over" aria-hidden="true"><path id="shade"/><polygon id="poly"/></svg>
+    <button class="corner" data-i="0" aria-label="Ecke oben links"></button><button class="corner" data-i="1" aria-label="Ecke oben rechts"></button><button class="corner" data-i="2" aria-label="Ecke unten rechts"></button><button class="corner" data-i="3" aria-label="Ecke unten links"></button>
+    <canvas id="loupe" width="240" height="240" hidden></canvas></div>
+  <p id="cropHint" class="hint" role="status"></p>
+  <footer class="tools"><button id="again" class="tool"><svg><use href="#i-camera"/></svg>Neues Foto</button><button id="cropRotate" class="tool"><svg><use href="#i-rotate"/></svg>Drehen</button></footer>
+</main>
+
+<main id="edit" class="screen" hidden>
+  <header class="nav"><button id="editCrop" class="plain">Zuschnitt</button><h1 id="editTitle">Seite 1</h1><button id="editOk" class="plain strong">Fertig</button></header>
+  <div id="view" class="view" aria-label="Vorschau, mit zwei Fingern zoomen"><canvas id="result"></canvas><canvas id="sharp" aria-hidden="true" hidden></canvas></div>
+  <div class="panel">
+    <div class="seg" role="radiogroup" aria-label="Filter">
+      <button role="radio" data-mode="bw">Schwarzweiss</button><button role="radio" data-mode="gray">Graustufen</button><button role="radio" data-mode="color">Farbe</button>
+    </div>
+    <label class="row"><span>Schrift</span><small>heller</small><input type="range" id="strength" min="-40" max="40" step="5" value="0"><small>kräftiger</small></label>
+    <label class="row"><span>Begradigen</span><input type="checkbox" id="straight" class="switch" role="switch" checked></label>
+    <div class="actions"><button id="del" class="icon danger" aria-label="Seite löschen"><svg><use href="#i-trash"/></svg></button><button id="editRotate" class="icon" aria-label="Drehen"><svg><use href="#i-rotate"/></svg></button><button id="next" class="second grow"><svg><use href="#i-plus"/></svg>Seite hinzufügen</button></div>
+  </div>
+</main>
+
+<main id="settings" class="screen" hidden>
+  <header class="nav"><span></span><h1>Einstellungen</h1><button id="closeSettings" class="plain strong">Fertig</button></header>
+  <div class="scroll">
+    <h3 class="cap">Erscheinungsbild</h3>
+    <div class="group"><div class="seg pad" role="radiogroup" aria-label="Erscheinungsbild"><button role="radio" data-theme="auto">Wie iPhone</button><button role="radio" data-theme="light">Hell</button><button role="radio" data-theme="dark">Dunkel</button></div></div>
+
+    <h3 class="cap">Speicher</h3>
+    <div class="group">
+      <div class="item"><span>Dokumente</span><span id="stDocs" class="val"></span></div>
+      <div class="item"><span>Scans</span><span id="stScans" class="val"></span></div>
+      <div class="item"><span>App und Texterkennung</span><span id="stApp" class="val"></span></div>
+      <button id="wipe" class="item danger">Alle Scans löschen</button>
+    </div>
+    <p class="foot">Die Scans liegen nur in der App auf diesem iPhone. Teile ein Dokument als PDF, bevor du es löschst.</p>
+
+    <h3 class="cap">Anleitung</h3>
+    <div class="group guide">
+      <details><summary>Ein Dokument scannen</summary><ol>
+        <li>Tippe auf <b>Neues Dokument</b> und fotografiere die erste Seite.</li>
+        <li>Prüfe die blauen Ecken. Ziehe sie bei Bedarf auf die Blattecken, die Lupe hilft dabei. Tippe auf <b>Weiter</b>.</li>
+        <li>Wähle den Filter und tippe auf <b>Fertig</b>.</li>
+        <li>Wähle <b>Seite hinzufügen</b> für die nächste Seite oder <b>Dokument fertig</b>.</li>
+        <li>Gib einen Namen ein und tippe auf <b>Teilen</b>, zum Beispiel an Dateien, Mail oder WhatsApp.</li></ol></details>
+      <details><summary>Tipps für gute Fotos</summary><ul>
+        <li>Lege das Blatt auf einen dunklen, ruhigen Untergrund.</li>
+        <li>Geh so nah heran, dass das Blatt das Bild fast ausfüllt. Kleine Schrift wird so schärfer.</li>
+        <li>Fotografiere bei gleichmässigem Licht ohne harten Schatten von Hand oder Handy.</li>
+        <li>Gefaltete oder gewölbte Blätter richtet die App gerade. Je flacher das Blatt, desto besser das Ergebnis.</li></ul></details>
+      <details><summary>Filter</summary><ul>
+        <li><b>Schwarzweiss</b> für Briefe und Formulare: scharf mit 600 dpi und kleine Dateien.</li>
+        <li><b>Graustufen</b> für Stempel, Bleistift oder Fotos auf dem Blatt.</li>
+        <li><b>Farbe</b> für farbige Dokumente und Quittungen mit Farbdruck.</li>
+        <li>Mit <b>Schrift heller/kräftiger</b> passt du die Strichstärke an.</li></ul></details>
+      <details><summary>Dokumente und Seiten</summary><ul>
+        <li>Jedes Dokument wird ein eigenes PDF.</li>
+        <li>Tippe in der Liste auf ein Dokument, um Seiten anzusehen, zu ändern, zu löschen oder hinzuzufügen.</li>
+        <li>In der Vorschau einer Seite zoomst du mit zwei Fingern. Doppeltippen zoomt hinein oder wieder heraus.</li></ul></details>
+      <details><summary>Texterkennung</summary><ul>
+        <li>Nach jeder fertigen Seite liest die App den Text im Hintergrund. Unter der Seite steht dann «Text erkannt».</li>
+        <li>Im PDF kannst du danach suchen und Text kopieren. Das Scanbild bleibt unverändert.</li>
+        <li>Erkannt werden Deutsch, Englisch, Französisch und Italienisch. Handschrift wird kaum erkannt.</li>
+        <li>Beim ersten Start braucht die App dafür einmal Internet.</li></ul></details>
+      <details><summary>App auf dem Home-Bildschirm</summary><ul>
+        <li>Öffne die Adresse in Safari und wähle <b>Teilen &gt; Zum Home-Bildschirm</b>.</li>
+        <li>Nach einem Update öffnest du die App zweimal mit Internet.</li></ul></details>
+    </div>
+
+    <h3 class="cap">Über die App</h3>
+    <div class="group">
+      <div class="item"><span>App</span><span class="val">Scanner</span></div>
+      <div class="item"><span>Autor</span><span class="val">Pascal Baumgartner, Solothurn</span></div>
+      <a class="item link" href="https://github.com/pascal-baumgartner-ch/scanner" target="_blank" rel="noopener"><span>Quellcode auf GitHub</span><svg><use href="#i-next"/></svg></a>
+      <a class="item link" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener"><span>Lizenz</span><span class="val">AGPL-3.0</span><svg><use href="#i-next"/></svg></a>
+    </div>
+    <p class="foot"><b>Datenschutz:</b> Fotos, Scans und erkannter Text bleiben auf diesem iPhone. Die App hat keine Konten, keine Werbung und kein Tracking. Sie spricht nur mit ihrer eigenen Adresse, um sich selbst und die Texterkennung zu laden.</p>
+
+    <h3 class="cap">Verwendete Bibliotheken</h3>
+    <div class="group">
+      <a class="item link" href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener"><span>Tesseract.js 6.0.1<small>Texterkennung im Browser</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
+      <a class="item link" href="https://github.com/naptha/tesseract.js-core" target="_blank" rel="noopener"><span>tesseract.js-core 6.0.0<small>Tesseract OCR als WebAssembly</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
+      <a class="item link" href="https://github.com/tesseract-ocr/tessdata_fast" target="_blank" rel="noopener"><span>Tesseract-Sprachdaten<small>Deutsch, Englisch, Französisch, Italienisch</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
+    </div>
+    <p class="foot">Blatterkennung, Begradigung, Filter, Fax-Kompression und PDF-Erstellung sind ohne fremde Bibliotheken selbst geschrieben.</p>
+    <p id="version" class="ver"></p>
+  </div>
+</main>
+
+<dialog id="pdfBox" aria-labelledby="pdfTitle">
+  <h2 id="pdfTitle" tabindex="-1" autofocus>Dokument fertig</h2>
+  <label class="field">Name<input id="fname" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>
+  <label class="row"><span>Text durchsuchbar</span><input type="checkbox" id="textOn" class="switch" role="switch" checked></label>
+  <p id="pdfInfo" class="muted" role="status"></p>
+  <p id="textInfo" class="muted small" role="status"></p>
+  <button id="share" class="primary wide" disabled><svg><use href="#i-share"/></svg><span>Teilen</span></button>
+  <button id="pdfClose" class="plain wide">Später</button>
+</dialog>
+<dialog id="after" aria-labelledby="afterTitle">
+  <h2 id="afterTitle" tabindex="-1" autofocus>Seite gespeichert</h2>
+  <p class="muted">Gehört noch eine Seite zu diesem Dokument?</p>
+  <button id="afterAdd" class="primary wide"><svg><use href="#i-camera"/></svg><span>Seite hinzufügen</span></button>
+  <button id="afterLib" class="plain wide"><svg><use href="#i-photos"/></svg>Aus Fotos hinzufügen</button>
+  <button id="afterDone" class="second wide gap">Dokument fertig</button>
+  <button id="afterLater" class="plain wide">Später</button>
+</dialog>
+<dialog id="ask"><h2 id="askTitle"></h2><p id="askText" class="muted"></p><button id="askYes" class="primary wide"></button><button id="askNo" class="plain wide"></button></dialog>
+<div id="busy" class="busy" role="status" hidden><div><i></i><span id="busyText"></span></div></div>
+<noscript>Diese App braucht JavaScript.</noscript>
+<script src="pdf.js"></script>
+<script src="ocr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
