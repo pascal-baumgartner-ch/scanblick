@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Scanblick: Copyright (C) 2026 Pascal Baumgartner, Solothurn
+// Scanblick: Copyright (C) 2026 Pascal Baumgartner
 'use strict';
-const VERSION = '6.1', BUILD = '19.12.2026';
+const VERSION = '6.2', BUILD = '19.12.2026';
 const $ = id => document.getElementById(id);
 
 /* ---------- Hintergrundrechner ---------- */
@@ -24,7 +24,7 @@ const putDoc = d => store('docs', 'readwrite', s => s.put({ ...d }));
 
 /* ---------- Zustand ---------- */
 let docs = [], pages = [], cur = null, openDoc = null, draft = null, target = null, pdfDoc = null, pdfFile = null, job = 0;
-const prefs = (() => { const d = { mode: 'bw', strength: 0, straight: true, grid: true, holes: true, more: false, text: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('scanner-prefs') || '{}') }; } catch { return d; } })();
+const prefs = (() => { const d = { mode: 'bw', strength: 0, straight: true, more: false, text: true }; try { return { ...d, ...JSON.parse(localStorage.getItem('scanner-prefs') || '{}') }; } catch { return d; } })();
 const savePrefs = () => { try { localStorage.setItem('scanner-prefs', JSON.stringify(prefs)); } catch { } };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pagesOf = id => pages.filter(p => p.docId === id).sort((a, b) => a.pos - b.pos);
@@ -169,7 +169,7 @@ async function loadFile(f) {
   try {
     busy('Blatt wird gesucht …'); await saving;
     const old = cur && cur.retake ? cur : null;
-    await begin({ id: old ? old.id : uid(), docId: old ? old.docId : target, photo: await f.arrayBuffer(), type: f.type, quad: null, mode: prefs.mode, strength: prefs.strength, straight: prefs.straight, grid: prefs.grid, holes: prefs.holes, erase: [] });
+    await begin({ id: old ? old.id : uid(), docId: old ? old.docId : target, photo: await f.arrayBuffer(), type: f.type, quad: null, mode: prefs.mode, strength: prefs.strength, straight: prefs.straight, erase: [] });
   } catch (e) { await fail(e, 'Das Foto konnte nicht gelesen werden. Bitte wähle oder nimm es noch einmal.'); cur = null; if (!nextQueued()) back(); }
 }
 $('cam').onchange = () => { const f = $('cam').files[0]; $('cam').value = ''; if (f) { qLabel = queue.length ? qLabel : ''; loadFile(f); } };
@@ -251,8 +251,8 @@ async function process(geometry) {
 }
 // Seite rechnen und in die Vorschau zeichnen
 async function develop(p, geometry, still = () => true) {
-  if (geometry) { p.ready = false; Object.assign(p, await call('warp', { quad: p.quad, straight: p.straight, grid: !!p.grid })); p.ready = true; }
-  const r = await call('filter', { mode: p.mode, strength: p.strength, holes: !!p.holes, erase: p.erase || [] }); if (!still()) return false; p.found = r.holes;
+  if (geometry) { p.ready = false; Object.assign(p, await call('warp', { quad: p.quad, straight: p.straight, grid: p.straight })); p.ready = true; }
+  const r = await call('filter', { mode: p.mode, strength: p.strength, holes: true, erase: p.erase || [] }); if (!still()) return false; p.found = r.holes;
   result.width = r.w; result.height = r.h; const g = result.getContext('2d');
   sharpPath = r.path ? new Path2D(r.path) : null; $('sharp').hidden = true;
   if (r.path) { g.fillStyle = '#fff'; g.fillRect(0, 0, r.w, r.h); g.fillStyle = '#000'; g.setTransform(.2, 0, 0, .2, 0, 0); g.fill(new Path2D(r.path), 'evenodd'); g.setTransform(1, 0, 0, 1, 0, 0); }
@@ -264,15 +264,13 @@ function syncEdit() {
   const ps = pagesOf(cur.docId), i = ps.findIndex(p => p.id === cur.id); $('editTitle').textContent = `Seite ${(i < 0 ? ps.length : i) + 1}`;
   $('editOk').textContent = !isNew(cur) ? 'Sichern' : queue.length ? 'Nächstes Foto' : 'Fertig'; $('next').hidden = !isNew(cur) || queue.length > 0;
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === cur.mode)); $('strength').value = cur.strength; $('straight').checked = cur.straight;
-  $('grid').checked = !!cur.grid; $('holes').checked = !!cur.holes; const ne = (cur.erase || []).length;
-  $('holeInfo').textContent = cur.holes ? (cur.found ? `${cur.found} entfernt` : 'keine gefunden') : '';
+  const ne = (cur.erase || []).length;
   $('eraseInfo').textContent = ne ? `${ne} ${ne === 1 ? 'Stelle' : 'Stellen'}` : '';
-  const on = [cur.straight && 'Begradigen', cur.grid && 'Tabellen', cur.holes && 'Löcher', ne && 'Radierer'].filter(Boolean); $('moreInfo').textContent = $('more').hidden ? on.join(', ') : '';
+  const on = [cur.straight && 'Begradigen', ne && 'Radierer'].filter(Boolean); $('moreInfo').textContent = $('more').hidden ? on.join(', ') : '';
 }
 function setMore(open) { $('more').hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); prefs.more = open; savePrefs(); if (cur) syncEdit(); requestAnimationFrame(fit); }
 $('moreBtn').onclick = () => setMore($('more').hidden); setMore(prefs.more);
-$('grid').onchange = e => { cur.grid = e.target.checked; process(true); };
-$('holes').onchange = e => { cur.holes = e.target.checked; process(false); };
+
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (cur.mode === b.dataset.mode) return; cur.mode = b.dataset.mode; syncEdit(); process(false); });
 $('strength').onchange = e => { cur.strength = +e.target.value; process(false); };
 $('straight').onchange = e => { cur.straight = e.target.checked; process(true); };
@@ -347,13 +345,13 @@ view.onwheel = e => { e.preventDefault(); const [x, y] = pos(e); zoomAt(z.s * Ma
 
 async function keep() { // Seite fertig: Bild für das PDF und Vorschaubild ablegen
   const p = cur, fresh = isNew(p);
-  Object.assign(prefs, { mode: p.mode, strength: p.strength, straight: p.straight, grid: !!p.grid, holes: !!p.holes }); savePrefs();
+  Object.assign(prefs, { mode: p.mode, strength: p.strength, straight: p.straight }); savePrefs();
   const scan = await call('ocr');
   const t = document.createElement('canvas'), k = 420 / Math.max(result.width, result.height); t.width = Math.round(result.width * k); t.height = Math.round(result.height * k);
   const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(result, 0, 0, t.width, t.height);
   let data = p.packed, kind = p.kind; if (!data) { kind = 'jpg'; const b = await new Promise(r => result.toBlob(r, 'image/jpeg', .85)); if (!b) throw new Error('Bild leer'); data = await b.arrayBuffer(); }
   const ps = pagesOf(p.docId), old = pages.find(q => q.id === p.id), pos = old ? old.pos : (ps.length ? ps[ps.length - 1].pos + 1 : 0);
-  const rec = { id: p.id, docId: p.docId, pos, photo: p.photo, type: p.type, quad: p.quad, pw: p.pw, ph: p.ph, mode: p.mode, strength: p.strength, straight: p.straight, grid: !!p.grid, holes: !!p.holes, erase: p.erase || [], w: result.width, h: result.height, mmW: p.mmW, mmH: p.mmH, kind, data, fw: p.fw, fh: p.fh, scan, thumb: t.toDataURL('image/jpeg', .8) };
+  const rec = { id: p.id, docId: p.docId, pos, photo: p.photo, type: p.type, quad: p.quad, pw: p.pw, ph: p.ph, mode: p.mode, strength: p.strength, straight: p.straight, erase: p.erase || [], w: result.width, h: result.height, mmW: p.mmW, mmH: p.mmH, kind, data, fw: p.fw, fh: p.fh, scan, thumb: t.toDataURL('image/jpeg', .8) };
   if (!docs.some(d => d.id === p.docId)) { const d = docOf(p.docId) || { id: p.docId, name: '', created: Date.now() }; docs.push(d); putDoc(d); if (draft && draft.id === d.id) draft = null; }
   if (old) pages[pages.indexOf(old)] = rec; else pages.push(rec);
   pdfFile = null; cur = null; openDoc = p.docId; putPage(rec); readNext(); return fresh;

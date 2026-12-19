@@ -3,14 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Scanblick – Dokumente scannen auf dem iPhone, privat und kostenlos</title>
 <meta name="description" content="Scanblick – kostenlose Scanner-App fürs iPhone: Briefe und Quittungen fotografieren, gefaltete und zerknitterte Seiten gerade richten, scharfes Schwarzweiss-PDF mit Texterkennung. Alles bleibt auf dem iPhone.">
+<link rel="canonical" href="https://scanblick.ch/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://scanblick.ch/">
+<meta property="og:title" content="Scanblick – Dokumente scannen auf dem iPhone">
+<meta property="og:description" content="Kostenlos, ohne Werbung, ohne Konto. Gefaltete und zerknitterte Seiten werden gerade, alles bleibt auf dem iPhone.">
+<meta property="og:image" content="https://scanblick.ch/app/icon-512.png">
+<meta property="og:locale" content="de_CH">
+<meta name="theme-color" content="#007aff">
 <link rel="icon" href="app/icon-192.png">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<script>
-// Vom Home-Bildschirm gestartet (alte Verknüpfung): direkt in die App
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('app/');
-</script>
+<script src="site.js"></script>
 <style>
 /* Schrift wie Planblick, aber ohne Google-Server: ist Hanken Grotesk nicht installiert, gilt die Systemschrift. */
 @font-face{font-family:"Hanken Grotesk";src:local("Hanken Grotesk"),local("HankenGrotesk-Regular");font-weight:400 700;font-display:swap}
@@ -66,8 +73,8 @@ nav .in{display:flex;align-items:center;gap:20px;min-height:62px;padding-inline:
   <div>
     <h1>Scanblick – Briefe und Quittungen scannen, privat und gerade</h1>
     <p class="lead">Fotografiere ein Dokument mit dem iPhone, und Scanblick macht daraus ein sauberes PDF. Gefaltete, gewölbte und sogar zerknitterte Blätter werden gerade gerichtet, die Schrift wird scharf wie vom Kopierer. Alles passiert auf deinem iPhone, ohne Konto und ohne Cloud.</p>
-    <div class="cta"><a class="btn pri" href="app/"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2A1.6 1.6 0 0 1 4.6 5.6h1.7L7.5 4h5l1.2 1.6h1.7A1.6 1.6 0 0 1 17 7.2v7.2a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 14.4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10.6" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>App öffnen</a><a class="btn sec" href="https://github.com/pascal-baumgartner-ch/scanner">Quellcode auf GitHub</a></div>
-    <div class="facts"><span>Version 6.1</span><span>iPhone und iPad, iOS 16.4 oder neuer</span><span>Open Source (AGPL)</span><span>Keine Anmeldung</span></div>
+    <div class="cta"><a class="btn pri" href="app/"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2A1.6 1.6 0 0 1 4.6 5.6h1.7L7.5 4h5l1.2 1.6h1.7A1.6 1.6 0 0 1 17 7.2v7.2a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 14.4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10.6" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>App öffnen</a><a class="btn sec" href="https://github.com/pascal-baumgartner-ch/scanblick">Quellcode auf GitHub</a></div>
+    <div class="facts"><span>Version 6.2</span><span>iPhone und iPad, iOS 16.4 oder neuer</span><span>Open Source (AGPL)</span><span>Keine Anmeldung</span></div>
   </div>
   <svg class="shot" viewBox="0 0 330 660" role="img" aria-label="Scanblick auf dem iPhone: begradigte Briefseite in der Vorschau, darunter Filter Schwarzweiss, Graustufen und Farbe">
     <defs><clipPath id="ph"><rect x="10" y="10" width="310" height="640" rx="46"/></clipPath></defs>
@@ -146,7 +153,7 @@ nav .in{display:flex;align-items:center;gap:20px;min-height:62px;padding-inline:
     <div>
       <h3>Gerade, auch wenn das Blatt es nicht ist</h3>
       <p>Scanblick findet die Blattkanten und entzerrt die Perspektive. Danach misst die App jede Textzeile, jede Tabellenlinie und jede gestrichelte Formularlinie und richtet sie gerade – auch über Falze und Knitter hinweg.</p>
-      <ul><li>Blattrand automatisch erkennen, Ecken mit Lupe nachziehen</li><li>Wellen, Wölbungen und Falze herausrechnen</li><li>Feinkorrektur pro Zeile für zerknitterte Blätter</li><li>Tabellen, Karopapier und Formularfelder genau waagrecht und senkrecht</li><li>Ordnerlöcher automatisch entfernen, Flecken mit dem Radierer wegmalen</li><li>Schatten und Tischfläche am Rand werden weiss</li></ul>
+      <ul><li>Blattrand automatisch erkennen, Ecken mit Lupe nachziehen</li><li>Wellen, Wölbungen und Falze herausrechnen</li><li>Feinkorrektur pro Zeile für zerknitterte Blätter</li><li>Tabellen, Karopapier und Formularfelder genau waagrecht und senkrecht</li><li>Ordnerlöcher werden automatisch entfernt, Flecken malst du mit dem Pinsel weg</li><li>Schatten und Tischfläche am Rand werden weiss</li></ul>
     </div>
   </article>
 
@@ -263,7 +270,7 @@ nav .in{display:flex;align-items:center;gap:20px;min-height:62px;padding-inline:
 <section class="band" id="installation"><div class="in">
   <div class="head"><h2>In drei Schritten startklar</h2><p>Kein App Store nötig: Scanblick ist eine Web-App, die du wie eine normale App auf den Home-Bildschirm legst.</p></div>
   <div class="steps">
-    <div><b>1</b><h3>In Safari öffnen</h3><p>Öffne auf dem iPhone in Safari die Adresse <code>pascal-baumgartner-ch.github.io/scanner/app</code> oder tippe hier auf «App öffnen».</p></div>
+    <div><b>1</b><h3>In Safari öffnen</h3><p>Öffne auf dem iPhone in Safari die Adresse <code>scanblick.ch/app</code> oder tippe hier auf «App öffnen».</p></div>
     <div><b>2</b><h3>Zum Home-Bildschirm</h3><p>Tippe unten auf <strong>Teilen</strong> (Quadrat mit Pfeil) und wähle <strong>Zum Home-Bildschirm</strong>. Jetzt hat Scanblick ein eigenes Symbol.</p></div>
     <div><b>3</b><h3>Einmal mit Internet starten</h3><p>Beim ersten Start lädt Scanblick die Texterkennung, rund 9 MB. Danach läuft alles auch ohne Verbindung.</p></div>
   </div>
@@ -284,12 +291,13 @@ details p{padding:0 0 20px;color:var(--mut);max-width:62ch}
   <div>
     <details open><summary>Kostet Scanblick etwas?</summary><p>Nein. Scanblick ist kostenlos und Open Source unter der Lizenz AGPL-3.0. Es gibt kein Abo, keine Werbung, keine In-App-Käufe und keine Anmeldung.</p></details>
     <details><summary>Wo liegen meine Scans?</summary><p>Nur auf deinem iPhone, im Speicher der App. Fotos, Scans und erkannter Text werden nirgends hochgeladen. Die App ist so gebaut, dass sie technisch nur mit ihrer eigenen Adresse sprechen kann. Das PDF verlässt das iPhone erst, wenn du es selbst teilst.</p></details>
+    <details><summary>Welche Daten fallen beim Besuch der Website an?</summary><p>Scanblick selbst sammelt nichts: keine Cookies, keine Statistik, keine Werbung, keine Schriften oder Skripte von fremden Servern. Website und App liegen bei GitHub Pages (GitHub, USA). Wie jeder Webserver erhält GitHub beim Laden die IP-Adresse und speichert sie gemäss seiner Datenschutzerklärung zur Sicherheit. Deine Scans sind davon nicht betroffen, sie bleiben auf dem iPhone.</p></details>
     <details><summary>Braucht Scanblick Internet?</summary><p>Nur beim ersten Start und nach einem Update, um die App und die Texterkennung zu laden. Danach funktioniert Scannen, Begradigen, Texterkennung und Teilen in die Dateien-App komplett offline.</p></details>
     <details><summary>Warum ist Scanblick nicht im App Store?</summary><p>Eine App im App Store braucht ein kostenpflichtiges Apple-Entwicklerkonto und einen Mac. Als Web-App bleibt Scanblick kostenlos, und du siehst jede Zeile Code auf GitHub. Auf dem Home-Bildschirm verhält sie sich trotzdem wie eine normale App.</p></details>
     <details><summary>Werden meine Scans gelöscht, wenn ich Safari-Daten lösche?</summary><p>Ja. Wenn du in den Einstellungen den Verlauf und die Websitedaten von Safari löschst, sind auch die Scans in der App weg. Teile wichtige Dokumente deshalb als PDF in die Dateien-App oder in deine Ablage, bevor du aufräumst.</p></details>
     <details><summary>Funktioniert Scanblick auf Android oder am Computer?</summary><p>Gebaut und getestet ist Scanblick für iPhone und iPad mit Safari ab iOS 16.4. In aktuellen Browsern auf Android oder am Computer startet die App ebenfalls, dort ist sie aber nicht geprüft.</p></details>
     <details><summary>Erkennt Scanblick auch Handschrift?</summary><p>Kaum. Die Texterkennung ist auf gedruckten Text ausgelegt. Handschriftliche Notizen bleiben im Scan gut sichtbar, sind im PDF aber meist nicht durchsuchbar.</p></details>
-    <details><summary>Wie gross werden die PDFs?</summary><p>Eine A4-Seite in Schwarzweiss braucht rund 100 KB, eine Quittung oft unter 50 KB. Graustufen und Farbe werden als Foto gespeichert und brauchen etwa 100 bis 400 KB pro Seite.</p></details>
+    <details><summary>Wie gross werden die PDFs?</summary><p>Eine A4-Seite in Schwarzweiss braucht rund 100 KB, eine Quittung oft unter 50 KB. Graustufen und Farbe werden als Foto gespeichert: Graustufen brauchen etwa 200 bis 400 KB, Farbe etwa 400 KB bis 1 MB pro Seite.</p></details>
   </div>
 </div></section>
 
@@ -306,7 +314,7 @@ details p{padding:0 0 20px;color:var(--mut);max-width:62ch}
 </style>
 <section class="band" id="technik"><div class="in tech">
   <div class="head"><h2>Technik und Entstehung</h2>
-    <p>Scanblick ist in Solothurn entstanden, weil die üblichen Scanner-Apps Werbung zeigen, ein Abo wollen oder die Dokumente in eine Cloud laden. Die App wurde in Etappen ausgebaut – vom einfachen Zuschnitt bis zur Feinkorrektur für zerknitterte Blätter, jeweils getestet an echten Briefen.</p>
+    <p>Scanblick ist entstanden, weil die üblichen Scanner-Apps Werbung zeigen, ein Abo wollen oder die Dokumente in eine Cloud laden. Die App wurde in Etappen ausgebaut – vom einfachen Zuschnitt bis zur Feinkorrektur für zerknitterte Blätter, jeweils getestet an echten und simulierten Briefen.</p>
     <p>Geschrieben in JavaScript als Web-App. Blatterkennung, Begradigung, Filter, Kompression und PDF-Erstellung sind selbst geschrieben und laufen in einem Hintergrundprozess, damit die Bedienung flüssig bleibt.</p></div>
   <div class="tl">
     <div><b>Eigener Code</b><span>Blatterkennung, Begradigung, Filter, PDF</span><br><em>AGPL-3.0</em></div>
@@ -326,12 +334,12 @@ details p{padding:0 0 20px;color:var(--mut);max-width:62ch}
 @media(max-width:820px){#start .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="start"><div class="in">
-  <div><h2>Scanblick ausprobieren</h2><p style="color:var(--mut);margin-top:14px;font-size:18px;max-width:36em">Kostenlos für iPhone und iPad. Öffne die App in Safari und leg sie auf den Home-Bildschirm. Bist du gerade am Computer, öffne auf dem iPhone die Adresse <strong style="color:var(--ink)">pascal-baumgartner-ch.github.io/scanner/app</strong>.</p></div>
+  <div><h2>Scanblick ausprobieren</h2><p style="color:var(--mut);margin-top:14px;font-size:18px;max-width:36em">Kostenlos für iPhone und iPad. Öffne die App in Safari und leg sie auf den Home-Bildschirm. Bist du gerade am Computer, öffne auf dem iPhone die Adresse <strong style="color:var(--ink)">scanblick.ch/app</strong>.</p></div>
   <div class="dl">
-    <h3>Scanblick 6.1 für iPhone</h3>
+    <h3>Scanblick 6.2 für iPhone</h3>
     <p class="v">Web-App · Safari ab iOS 16.4</p>
     <a class="btn pri" href="app/"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2A1.6 1.6 0 0 1 4.6 5.6h1.7L7.5 4h5l1.2 1.6h1.7A1.6 1.6 0 0 1 17 7.2v7.2a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 14.4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="10.6" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>App öffnen</a>
-    <ul><li><a href="https://github.com/pascal-baumgartner-ch/scanner">Quellcode auf GitHub</a></li><li><a href="https://github.com/pascal-baumgartner-ch/scanner/commits/main">Alle Änderungen</a></li><li>Lizenz: AGPL-3.0</li></ul>
+    <ul><li><a href="https://github.com/pascal-baumgartner-ch/scanblick">Quellcode auf GitHub</a></li><li><a href="https://github.com/pascal-baumgartner-ch/scanblick/commits/main">Alle Änderungen</a></li><li>Lizenz: AGPL-3.0</li></ul>
   </div>
 </div></section>
 
@@ -341,19 +349,9 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-betwe
 footer a{color:var(--mut)}
 </style>
 <footer class="band" style="padding-block:28px"><div class="in">
-  <span>Scanblick – ein Projekt von Pascal Baumgartner, Solothurn</span>
-  <span><a href="https://github.com/pascal-baumgartner-ch/scanner">GitHub</a> · Open Source unter AGPL-3.0</span>
+  <span>Scanblick – ein Projekt von Pascal Baumgartner</span>
+  <span><a href="https://github.com/pascal-baumgartner-ch/scanblick">GitHub</a> · Open Source unter AGPL-3.0</span>
 </div></footer>
 
-<script>
-// Vorher-nachher: Beispiel umschalten
-const ex = { gefaltet: ['Foto eines gefalteten Briefs, schräg auf einem Holztisch', 'Dieselbe Seite als gerades Schwarzweiss-PDF'], gewoelbt: ['Foto eines gewölbten, gewellten Briefs', 'Dieselbe Seite als gerades Schwarzweiss-PDF'] };
-document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
-  const k = b.dataset.ex; document.querySelectorAll('[data-ex]').forEach(x => x.setAttribute('aria-selected', x === b));
-  const a = document.getElementById('exA'), c = document.getElementById('exB'); a.src = `img/${k}-vorher.jpg`; c.src = `img/${k}-nachher.jpg`; a.alt = ex[k][0]; c.alt = ex[k][1];
-});
-// Verknüpfung aus Version 1 bis 5: alten Offline-Speicher an dieser Adresse entfernen
-if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (!r.scope.endsWith('/app/')) r.unregister(); })).catch(() => {});
-</script>
 </body>
 </html>
