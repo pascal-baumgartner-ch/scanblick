@@ -1,86 +1,89 @@
 # Scanblick
 
-Web-App fürs iPhone: Dokumente und Quittungen fotografieren, zuschneiden, gerade richten und als PDF teilen.
-Ohne Konto, ohne Werbung. Die Scans bleiben auf dem Gerät.
+**Briefe und Quittungen mit dem iPhone scannen – privat, kostenlos und gerade.**
 
-Website: <https://scanblick.ch> · App: <https://scanblick.ch/app/>
+Scanblick macht aus einem Foto ein sauberes PDF. Gefaltete, gewölbte und sogar zerknitterte Blätter werden gerade gerichtet, die Schrift wird scharf wie vom Kopierer. Die ganze Bildverarbeitung läuft auf dem iPhone, ohne Konto, ohne Werbung und ohne Cloud.
 
-Version 6.2 vom 19.12.2026 · Pascal Baumgartner · Lizenz AGPL-3.0
+[**App öffnen**](https://scanblick.ch/app/) · [Website](https://scanblick.ch) · Version 6.2 · Lizenz AGPL-3.0
 
-## Aufbau
+## Funktionen
 
-- `index.html`, `site.js`, `img/`: Website (Onepager)
-- `404.html`: Seite für Adressen, die es nicht gibt
-- `app/`: die App selbst
-- `CNAME`: eigene Domain scanblick.ch für GitHub Pages
-- `sw.js`: entfernt den alten Offline-Speicher von Version 1 bis 5.0, als die App noch direkt im Hauptordner lag
+- **Blatt erkennen:** Die App findet die Kanten automatisch. Die Ecken lassen sich mit einer Lupe nachziehen.
+- **Gerade richten:** Perspektive, Wölbungen, Falze und Knitter werden herausgerechnet. Textzeilen, Tabellen, Karopapier und Formularfelder stehen danach waagrecht und senkrecht.
+- **Aufräumen:** Ordnerlöcher entfernt die App automatisch, Schatten und Tischfläche am Rand werden weiss. Flecken oder Notizen malst du mit dem Pinsel weg.
+- **Drei Filter:**
+  - Schwarzweiss mit 600 dpi und geglätteten Buchstaben, rund 100 KB pro A4-Seite
+  - Graustufen für Stempel und Bleistift
+  - Farbe mit echten Farben, nur die Schatten werden ausgeglichen
+- **Texterkennung:** Deutsch, Englisch, Französisch und Italienisch, direkt auf dem iPhone. Der Text liegt unsichtbar über dem Scan und ist im PDF durchsuchbar und kopierbar.
+- **Dokumente:** Pro Dokument entsteht ein PDF. Du kannst mehrere Fotos aus der Mediathek übernehmen, Seiten durch Ziehen umsortieren und Dokumente zusammenführen oder löschen.
+- **Teilen:** in die Dateien-App, per Mail, WhatsApp oder an jede andere App.
+- **Offline:** Nach dem ersten Start funktioniert alles ohne Internet.
+- **Hell und dunkel:** passt sich dem iPhone an.
 
-## Auf GitHub Pages veröffentlichen
+## Installation
 
-1. Repository auf github.com, öffentlich, Name `scanblick`.
-2. **Add file > Upload files** wählen und den Inhalt dieses Ordners hineinziehen (die Dateien und Unterordner, nicht den Ordner selbst). Mit **Commit changes** bestätigen.
-3. Unter **Settings > Pages** bei **Source** «Deploy from a branch» wählen, darunter Branch `main` und Ordner `/ (root)`. Speichern.
+Scanblick ist eine Web-App und braucht keinen App Store.
 
-## Eigene Domain scanblick.ch
+1. Öffne in **Safari** auf dem iPhone die Adresse [scanblick.ch/app](https://scanblick.ch/app/).
+2. Tippe auf **Teilen** (Quadrat mit Pfeil) und dann auf **Zum Home-Bildschirm**.
+3. Starte die App einmal mit Internet. Dabei lädt sie die Texterkennung, rund 9 MB. Danach läuft sie auch offline.
 
-1. Domain bei einem Schweizer Anbieter kaufen (z.B. Infomaniak oder Hostpoint).
-2. Auf GitHub unter **Profilbild > Settings > Pages** die Domain `scanblick.ch` hinzufügen und mit dem angezeigten TXT-Eintrag bestätigen (schützt vor Übernahme durch andere).
-3. Im Repository unter **Settings > Pages > Custom domain** `scanblick.ch` eintragen und speichern. Die Datei `CNAME` liegt schon bei.
-4. Beim Domain-Anbieter in der DNS-Verwaltung vorhandene Standard-Einträge für `@` und `www` löschen und eintragen:
-   - 4 × **A** für `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - 4 × **AAAA** für `@`: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
-   - 1 × **CNAME** für `www`: `pascal-baumgartner-ch.github.io`
-   - keine Platzhalter-Einträge wie `*`
-5. Warten, bis GitHub die Domain als gültig anzeigt (bis 24 Stunden), dann **Enforce HTTPS** einschalten.
+Voraussetzung ist ein iPhone oder iPad mit iOS 16.4 oder neuer. In anderen aktuellen Browsern startet die App ebenfalls, dort ist sie aber nicht getestet.
 
-## Texterkennung einrichten (einmalig)
+## Datenschutz
 
-Die Sprachdateien (Deutsch, Englisch, Französisch, Italienisch) liegen schon bei. Es fehlen drei Dateien des Programms Tesseract.js:
+- Fotos, Scans und erkannter Text bleiben im Speicher der App auf deinem Gerät und werden nirgends hochgeladen.
+- Es gibt keine Konten, keine Cookies, keine Werbung und keine Statistik.
+- Eine Sicherheitsregel (Content Security Policy) verhindert technisch, dass die App mit einer anderen Adresse als ihrer eigenen spricht.
+- Website und App liegen bei GitHub Pages. Wie jeder Webserver erhält GitHub beim Laden die IP-Adresse des Besuchers.
+- Wer in Safari die Websitedaten löscht, löscht auch die Scans. Wichtige Dokumente deshalb vorher als PDF sichern.
 
-1. Jeden Link öffnen und die Seite mit **Ctrl + S** speichern. Der Dateiname muss genau so bleiben.
-   - <https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js>
-   - <https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js>
-   - <https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-simd-lstm.wasm.js> (rund 4 MB)
-2. Die drei Dateien in den Ordner `app/` im Repository hochladen.
+## Technik
 
-Ohne diese Dateien läuft die App normal weiter, nur ohne durchsuchbaren Text.
+Scanblick ist in reinem JavaScript geschrieben, ohne Framework und ohne Build-Schritt. Die Bildverarbeitung läuft in einem Web Worker, damit die Bedienung flüssig bleibt.
 
-## Lizenz einmalig hinzufügen
+**So entsteht eine Seite**
 
-Im Repository **Add file > Create new file** wählen und als Namen `LICENSE` eingeben. Rechts erscheint **Choose a license template**: dort «GNU Affero General Public License v3.0» wählen, **Review and submit** und dann **Commit changes**.
+1. **Blatterkennung:** Kanten und Linien (Hough-Transformation) finden, die Ecken danach entlang der Blattkante verfeinern.
+2. **Entzerren:** Eine Homographie bildet das Blatt auf das passende Format ab: A4, Quittung oder das gemessene Seitenverhältnis.
+3. **Begradigen:**
+   - Textzeilen, Linien, gestrichelte Linien und Ränder werden vermessen.
+   - Daraus entsteht ein B-Spline-Verschiebungsfeld. Eine robuste Gewichtung lässt Knicke an Falzen zu.
+   - Danach folgen eine Feinkorrektur pro Zeile und das Ausrichten von Tabellen- und Rasterlinien.
+4. **Aufräumen:** Papierhelligkeit und Papierfarbe werden geschätzt, um Schatten auszugleichen. Ordnerlöcher werden erkannt und mit Papierfarbe gefüllt.
+5. **Filter:** Schwarzweiss wird entlang der Striche geglättet, entrauscht und als Umriss nachgezeichnet. Danach wird es mit doppelter Auflösung gerastert und mit CCITT G4 (Fax) komprimiert. Graustufen und Farbe werden als JPEG gespeichert.
+6. **PDF:** Ein eigener PDF-Writer legt Bild und unsichtbaren Text (Tesseract) zusammen.
 
-## Auf dem iPhone einrichten
+**Aufbau**
 
-1. `scanblick.ch/app` in Safari öffnen.
-2. **Teilen > Zum Home-Bildschirm**.
-3. Die App einmal mit Internet starten. Danach läuft sie auch offline.
-
-Benötigt iOS 16.4 oder neuer. Die Scans gehören zur Adresse: Nach einem Wechsel der Adresse startet die App mit leerem Speicher.
-
-## Aktualisieren
-
-Geänderte Dateien im Repository ersetzen. Die App lädt die neue Version beim nächsten Start mit Internet.
-
-## Dateien der App
-
-Alle Dateien der App liegen im Ordner `app/`.
-
-| Datei | Aufgabe |
+| Pfad | Inhalt |
 | --- | --- |
-| `index.html`, `app.css`, `app.js`, `theme.js` | Oberfläche, Bedienung, Einstellungen |
-| `scan.js` | Blatterkennung, Entzerrung, Begradigung mit Tabellen-Ausrichtung, Löcher entfernen, Pinsel, Filter |
-| `worker.js` | Führt `scan.js` im Hintergrund aus |
-| `g4.js` | Komprimiert Schwarzweiss-Seiten verlustfrei |
-| `pdf.js` | Erstellt das PDF mit unsichtbarer Textebene |
-| `ocr.js` | Steuert die Texterkennung |
-| `*.traineddata.gz` | Sprachdaten von Tesseract (tessdata_fast, Apache-Lizenz 2.0) |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline-Betrieb und App-Symbol |
+| `index.html`, `site.js`, `img/` | Website |
+| `app/index.html`, `app/app.css`, `app/app.js`, `app/theme.js` | Oberfläche und Bedienung |
+| `app/scan.js` | Blatterkennung, Entzerrung, Begradigung, Tabellen, Löcher, Pinsel, Filter |
+| `app/worker.js` | führt `scan.js` im Hintergrund aus |
+| `app/g4.js` | CCITT-G4-Kompression für Schwarzweiss |
+| `app/pdf.js` | PDF mit unsichtbarer Textebene |
+| `app/ocr.js` | Steuerung der Texterkennung |
+| `app/sw.js`, `app/manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
+| `app/*.traineddata.gz` | Sprachdaten für die Texterkennung |
 
-Dokumente und Seiten liegen im Speicher von Safari auf dem iPhone (IndexedDB). Wer in Safari die Websitedaten löscht, löscht auch die Scans.
+Daten liegen in IndexedDB (Seiten und Dokumente) und in localStorage (Einstellungen).
 
-## Verwendete Bibliotheken
+**Verwendete Bibliotheken**
 
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 und [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 6.0.0, Apache-2.0
-- [Tesseract-Sprachdaten](https://github.com/tesseract-ocr/tessdata_fast) (Deutsch, Englisch, Französisch, Italienisch), Apache-2.0
+- [Tesseract-Sprachdaten](https://github.com/tesseract-ocr/tessdata_fast) (tessdata_fast), Apache-2.0
 
-Alles andere (Blatterkennung, Begradigung, Filter, Fax-Kompression, PDF) ist ohne fremde Bibliotheken geschrieben.
+Alles andere ist selbst geschrieben.
+
+**Selbst betreiben:** Wie die Seite veröffentlicht und unter einer eigenen Domain eingerichtet wird, steht in der [Anleitung](ANLEITUNG.md).
+
+## Lizenz
+
+Copyright © 2026 Pascal Baumgartner
+
+Scanblick ist freie Software unter der [GNU Affero General Public License v3.0](LICENSE). Du darfst den Code nutzen, ändern und weitergeben. Wer eine geänderte Version öffentlich anbietet, muss deren Quellcode unter derselben Lizenz zugänglich machen.
+
+Tesseract.js und die Sprachdaten stehen unter der Apache-Lizenz 2.0.
