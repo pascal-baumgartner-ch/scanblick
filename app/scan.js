@@ -520,11 +520,11 @@ const Scan = (() => {
     }
     return any ? D : null;
   }
-  function straighten(img, q, W, H) {
+  function straighten(img, q, W, H, opt = { straight: true }) {
     let map = null; const boxed = Math.abs(q[0][1] - q[1][1]) + Math.abs(q[0][0] - q[3][0]) < 2; // Ausschnitt ohne erkanntes Blatt: Seite kann gedreht sein
     const gw = Math.ceil(W / STEP) + 1, gh = Math.ceil(H / STEP) + 1, info = {};
     const ev = (a, x, y) => { const u = clamp(x / STEP, 0, gw - 1.001), v = clamp(y / STEP, 0, gh - 1.001), i = u | 0, j = v | 0, s = u - i, t = v - j, k = j * gw + i; return (a[k] * (1 - s) + a[k + 1] * s) * (1 - t) + (a[k + gw] * (1 - s) + a[k + gw + 1] * s) * t; };
-    for (let it = 0; it < 5; it++) {
+    for (let it = 0; it < (opt.straight ? 5 : 0); it++) {
       const F = features(sample(img, q, W, H, map, true).d, W, H, it > 0), dev = deviation(F, W);
       if (!it) info.before = dev; info.after = dev; if (it > 2 && dev.max < 2) break;
       const hor = [...F.text.map(p => ({ p, wt: Math.max(1, 45 / p.length) })), ...F.hl.map(p => ({ p, wt: 3 }))], ver = [...F.vl.map(p => ({ p, wt: 3 })), ...F.marg.map(p => ({ p, wt: 2 }))];
@@ -545,14 +545,156 @@ const Scan = (() => {
       else map = { W, H, gw, gh, x: nx, y: ny };
     }
     // Feinkorrektur pro Zeile
-    if (!info.rejected) for (let f = 0; f < 2; f++) {
+    if (!info.rejected && opt.straight) for (let f = 0; f < 2; f++) {
       if (!map) { const x = new Float32Array(gw * gh), y = new Float32Array(gw * gh); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { x[j * gw + i] = i * STEP; y[j * gw + i] = j * STEP; } map = { W, H, gw, gh, x, y }; }
       const F = features(sample(img, q, W, H, map, true).d, W, H, false), D = fineLines(F, W, H, gw, gh); if (!D) break;
       const cx = new Float32Array(gw * gh), cy = new Float32Array(gw * gh);
       for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const k = j * gw + i, X = i * STEP, Y = j * STEP + D[k]; cx[k] = ev(map.x, X, Y); cy[k] = ev(map.y, X, Y); }
       map = { W, H, gw, gh, x: cx, y: cy }; info.fine = f + 1;
     }
+    // Tabellen, Raster und Formularfelder: Linien genau waagrecht und senkrecht
+    if (!info.rejected && opt.grid) for (let f = 0; f < 2; f++) {
+      if (!map) { const x = new Float32Array(gw * gh), y = new Float32Array(gw * gh); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { x[j * gw + i] = i * STEP; y[j * gw + i] = j * STEP; } map = { W, H, gw, gh, x, y }; }
+      const G = gridLines(sample(img, q, W, H, map, true).d, W, H, gw, gh, opt.mm); if (!G) break;
+      const cx = new Float32Array(gw * gh), cy = new Float32Array(gw * gh);
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const k = j * gw + i, X = i * STEP + G.dx[k], Y = j * STEP + G.dy[k]; cx[k] = ev(map.x, X, Y); cy[k] = ev(map.y, X, Y); }
+      map = { W, H, gw, gh, x: cx, y: cy }; info.grid = G.n;
+    }
     return { map, info };
+  }
+
+  /* ---------- Tabellen ausrichten ---------- */
+  // Findet Linien von Tabellen, Karopapier und Formularfeldern und berechnet die Verschiebung,
+  // die jede Linie genau waagrecht bzw. senkrecht stellt. Zwischen den Linien wird linear übergeblendet.
+  function gridLines(g, W, H, gw, gh, mm) {
+    const n = W * H, f = flatten(g, W, H, 1, 0, new Uint8Array(n)), dark = new Uint8Array(n);
+    for (let i = 0; i < n; i++) dark[i] = f[i] < 220 ? 1 : 0;
+    const lines = dir => { // dir 0: liegende Linien, 1: stehende (über transponiertes Bild)
+      const w = dir ? H : W, h = dir ? W : H, b = dir ? transpose(dark, W, H) : dark, ff = dir ? transpose(f, W, H) : f, cand = new Uint8Array(w * h), L = Math.round(3 * mm);
+      for (let y = 0; y < h; y++) { // Läufe in Linienrichtung, quer um 1 Pixel toleriert
+        let s = -1; const o = y * w;
+        for (let x = 0; x <= w; x++) {
+          const on = x < w && (b[o + x] || (y && b[o + x - w]) || (y < h - 1 && b[o + x + w]));
+          if (on && s < 0) s = x; else if (!on && s >= 0) { if (x - s >= L) for (let k = s; k < x; k++) if (b[o + k]) cand[o + k] = 1; s = -1; }
+        }
+      }
+      const seen = new Uint8Array(w * h), out = [], st = [];
+      for (let i0 = 0; i0 < w * h; i0++) {
+        if (!cand[i0] || seen[i0]) continue; seen[i0] = 1; st.push(i0); let x0 = w, x1 = 0, y0 = h, y1 = 0, cnt = 0; const sy = new Map();
+        while (st.length) {
+          const i = st.pop(), x = i % w, y = (i / w) | 0; cnt++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          const e = sy.get(x); if (e) { e[0] += y; e[1]++; } else sy.set(x, [y, 1]);
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const X = x + c, Y = y + a; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (cand[j] && !seen[j]) { seen[j] = 1; st.push(j); } }
+        }
+        const len = x1 - x0 + 1; if (len < L || cnt / len > 1.2 * mm || y1 - y0 > len * .25 + 4 * mm) continue; // zu dick oder zu schräg: keine Linie
+        const c = new Float32Array(len).fill(NaN); for (const [x, [sum, k]] of sy) c[x - x0] = sum / k;
+        let last = NaN; for (let k = 0; k < len; k++) { if (!isNaN(c[k])) { if (!isNaN(last) && k - last > 1) for (let t = last + 1; t < k; t++) c[t] = c[last] + (c[k] - c[last]) * (t - last) / (k - last); last = k; } }
+        const sm = new Float32Array(len), r = Math.max(4, Math.round(1.5 * mm)); for (let k = 0; k < len; k++) { let s = 0, m = 0; for (let t = Math.max(0, k - r); t <= Math.min(len - 1, k + r); t++) { s += c[t]; m++; } sm[k] = s / m; }
+        // echte Linie: knapp darüber und darunter liegt Papier; bei Text sind dort Buchstaben
+        const off = Math.round(1.2 * mm); let iso = 0, tot = 0;
+        const win = Math.round(1.2 * mm);
+        for (let k = 0; k < len; k += 2) {
+          const x = x0 + k, y = Math.round(sm[k]); if (y - off - win < 0 || y + off + win >= h) continue; tot++; let ok = true;
+          for (let t = off; t <= off + win && ok; t++) if (ff[(y - t) * w + x] < 232 || ff[(y + t) * w + x] < 232) ok = false; if (ok) iso++;
+        }
+        let cont = 0; for (let k = 0; k < len; k++) { const x = x0 + k, y = Math.round(sm[k]); let m = 255; for (let t = -1; t <= 1; t++) if (y + t >= 0 && y + t < h) m = Math.min(m, ff[(y + t) * w + x]); if (m < 170) cont++; }
+        if ((!tot || iso / tot < .7) && cont / len < .97) continue; // weder freistehend noch durchgehend dunkel: Text
+        out.push({ x0, x1, y0, y1, len, c: sm, t: median(Array.from(sm)) });
+      }
+      return out;
+    };
+    let hs = lines(0), vs = lines(1);
+    // lange Linien sicher; kurze nur, wenn sie eine Linie der anderen Richtung berühren (Zellen, Kästchen)
+    const touch = (a, b) => b.some(o => a.x0 - mm <= o.y1 && a.x1 + mm >= o.y0 && a.y0 - mm <= o.x1 && a.y1 + mm >= o.x0);
+    const H1 = hs.filter(l => l.len >= 10 * mm || touch(l, vs)), V1 = vs.filter(l => l.len >= 12 * mm || touch(l, hs)); // kurze: Kästchen und Zellen
+    if (H1.length + V1.length < 2) return null;
+    const fade = 2 * mm, far = 5 * mm, lim = 3 * mm;
+    const disp = (ls, out, along, across) => { // along: Koordinate entlang der Linie, across: quer
+      for (let a = 0; a < (along === 'x' ? gw : gh); a++) {
+        const p = a * STEP, at = [];
+        for (const l of ls) {
+          let v, wt = 1; if (p < l.x0) { if (l.x0 - p > fade) continue; v = l.c[0]; wt = 1 - (l.x0 - p) / fade; } else if (p > l.x1) { if (p - l.x1 > fade) continue; v = l.c[l.len - 1]; wt = 1 - (p - l.x1) / fade; } else v = l.c[p - l.x0];
+          at.push([l.t, clamp(v - l.t, -lim, lim) * wt]);
+        }
+        if (!at.length) continue; at.sort((u, v) => u[0] - v[0]);
+        for (let b = 0; b < (along === 'x' ? gh : gw); b++) {
+          const q = b * STEP; let k = 0; while (k < at.length && at[k][0] < q) k++;
+          let d; if (k === 0) d = at[0][1] * Math.exp(-(((at[0][0] - q) / far) ** 2)); else if (k === at.length) d = at[k - 1][1] * Math.exp(-(((q - at[k - 1][0]) / far) ** 2));
+          else { const [t0, d0] = at[k - 1], [t1, d1] = at[k]; d = t1 > t0 ? d0 + (d1 - d0) * (q - t0) / (t1 - t0) : d0; }
+          out[along === 'x' ? b * gw + a : a * gw + b] = d;
+        }
+      }
+    };
+    const dx = new Float32Array(gw * gh), dy = new Float32Array(gw * gh); disp(H1, dy, 'x'); disp(V1, dx, 'y');
+    for (const a of [dx, dy]) { // leicht glätten, kleine Reste nicht anrühren
+      const t = a.slice(); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { let v = 0, m = 0; for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const y = j + b, x = i + c; if (x >= 0 && y >= 0 && x < gw && y < gh) { v += t[y * gw + x]; m++; } } v /= m; a[j * gw + i] = Math.abs(v) < .3 ? 0 : v; }
+    }
+    return { dx, dy, n: H1.length + V1.length };
+  }
+
+  /* ---------- Löcher und Radierer ---------- */
+  // Papierfarbe je Zelle, nur aus farblosen Pixeln: grosse farbige Flächen gelten nicht als Papier
+  function papers(rgb) {
+    const { d, w, h, mask } = rgb, s = Math.max(12, Math.round(Math.max(w, h) / 110)), gw = Math.ceil(w / s), gh = Math.ceil(h / s), n = gw * gh;
+    const G = [0, 1, 2].map(() => new Float32Array(n)), hist = [0, 1, 2].map(() => new Uint32Array(256));
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      hist.forEach(a => a.fill(0)); let m = 0, all = 0;
+      for (let v = y * s; v < Math.min(h, (y + 1) * s); v += 2) for (let u = x * s; u < Math.min(w, (x + 1) * s); u += 2) {
+        const i = v * w + u; if (mask && mask[i]) continue; all++; const r = d[i * 3], g = d[i * 3 + 1], b = d[i * 3 + 2];
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 45) continue; hist[0][r]++; hist[1][g]++; hist[2][b]++; m++;
+      }
+      for (let c = 0; c < 3; c++) { if (m < 6 || m < all * .1) { G[c][y * gw + x] = -1; continue; } let k = m * .15, i = 255; while (i > 0 && (k -= hist[c][i]) > 0) i--; G[c][y * gw + x] = i; }
+    }
+    return G.map(g => {
+      for (let it = 0, open = true; open && it < 80; it++) { open = false; const t = g.slice(); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (t[y * gw + x] < 0) { let v = -1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < gw && Y < gh) v = Math.max(v, t[Y * gw + X]); } g[y * gw + x] = v; if (v < 0) open = true; } }
+      for (let i = 0; i < n; i++) if (g[i] < 0) g[i] = 230;
+      let o = g; const pass = (op, r) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const t = new Float32Array(n); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let v = op === 'avg' ? 0 : o[y * gw + x], k = 0; for (let q = -r; q <= r; q++) { const z = o[clamp(y + q * dy, 0, gh - 1) * gw + clamp(x + q * dx, 0, gw - 1)]; if (op === 'max') v = Math.max(v, z); else if (op === 'min') v = Math.min(v, z); else { v += z; k++; } } t[y * gw + x] = op === 'avg' ? v / k : v; } o = t; } };
+      pass('max', 2); pass('min', 2); pass('avg', 1);
+      const srt = Float32Array.from(o).sort(), lo = Math.max(20, srt[Math.floor(n * .9)] * .4); for (let i = 0; i < n; i++) o[i] = Math.max(o[i], lo);
+      return { g: o, gw, gh, s };
+    });
+  }
+  function grid(P, w, h, fn) { // Papiergitter je Pixel auswerten, zeilenweise interpoliert
+    const { gw, gh, s } = P[0], rows = P.map(() => new Float32Array(gw)), v = [0, 0, 0];
+    for (let y = 0; y < h; y++) {
+      const t = clamp((y + .5) / s - .5, 0, gh - 1.001), iy = Math.max(0, Math.min(gh - 2, t | 0)), fy = gh > 1 ? t - iy : 0;
+      for (let c = 0; c < 3; c++) for (let x = 0; x < gw; x++) rows[c][x] = P[c].g[iy * gw + x] * (1 - fy) + (gh > 1 ? P[c].g[(iy + 1) * gw + x] * fy : 0);
+      for (let x = 0; x < w; x++) { const u = clamp((x + .5) / s - .5, 0, gw - 1.001), ix = u | 0, fx = u - ix, j = Math.min(gw - 1, ix + 1); for (let c = 0; c < 3; c++) v[c] = rows[c][ix] + (rows[c][j] - rows[c][ix]) * fx; fn(x, y, v); }
+    }
+  }
+  function findHoles(rgb, P) { // runde Löcher am Rand, wo der Untergrund durchscheint
+    const { w, h, d, mask } = rgb, mm = w / (rgb.mmW || 210), st = Math.max(1, Math.round(mm / 4)), lw = Math.ceil(w / st), lh = Math.ceil(h / st), n = lw * lh;
+    const dk = new Uint8Array(n), { gw, s } = P[0], pl = i => .3 * P[0].g[i] + .59 * P[1].g[i] + .11 * P[2].g[i];
+    for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+      const X = Math.min(w - 1, x * st), Y = Math.min(h - 1, y * st), k = (Y * w + X) * 3; if (mask && mask[Y * w + X]) continue;
+      const l = .3 * d[k] + .59 * d[k + 1] + .11 * d[k + 2], p = pl(Math.min(P[0].gh - 1, (Y / s) | 0) * gw + Math.min(gw - 1, (X / s) | 0));
+      if (l < p * .72) dk[y * lw + x] = 1;
+    }
+    const seen = new Uint8Array(n), st2 = [], out = [], zone = 24 * mm / st;
+    for (let i0 = 0; i0 < n; i0++) {
+      if (!dk[i0] || seen[i0]) continue; const x = i0 % lw, y = (i0 / lw) | 0; if (Math.min(x, y, lw - 1 - x, lh - 1 - y) > zone) continue;
+      seen[i0] = 1; st2.push(i0); let a = 0, x0 = lw, x1 = 0, y0 = lh, y1 = 0, sx = 0, sy = 0;
+      while (st2.length) { const i = st2.pop(), u = i % lw, v = (i / lw) | 0; a++; sx += u; sy += v; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; if (a > 40 * 40 * mm * mm / st / st) break;
+        for (const j of [i - 1, i + 1, i - lw, i + lw]) if (j >= 0 && j < n && dk[j] && !seen[j] && Math.abs(j % lw - u) <= 1) { seen[j] = 1; st2.push(j); } }
+      const bw = (x1 - x0 + 1) * st / mm, bh = (y1 - y0 + 1) * st / mm, area = a * st * st / mm / mm, deq = 2 * Math.sqrt(area / Math.PI), fill = area / (Math.PI / 4 * bw * bh);
+      const cx = sx / a * st, cy = sy / a * st, edge = Math.min(cx, cy, w - cx, h - cy) / mm;
+      if (deq < 3.8 || deq > 9.5 || Math.max(bw, bh) > 11 || Math.max(bw, bh) / Math.min(bw, bh) > 1.6 || fill < .72 || fill > 1.1 || edge > 22) continue;
+      out.push({ cx, cy, rx: bw * mm / 2 + mm, ry: bh * mm / 2 + mm });
+    }
+    return out;
+  }
+  function retouch(rgb, opt) { // Löcher und übermalte Stellen mit Papierfarbe füllen
+    const er = opt.erase || []; if (!opt.holes && !er.length) return { page: rgb, holes: 0 };
+    const { w, h } = rgb, P = papers(rgb), hs = opt.holes ? findHoles(rgb, P) : [], sel = new Uint8Array(w * h);
+    for (const o of hs) for (let y = Math.max(0, Math.floor(o.cy - o.ry)); y <= Math.min(h - 1, Math.ceil(o.cy + o.ry)); y++) for (let x = Math.max(0, Math.floor(o.cx - o.rx)); x <= Math.min(w - 1, Math.ceil(o.cx + o.rx)); x++) if (((x - o.cx) / o.rx) ** 2 + ((y - o.cy) / o.ry) ** 2 <= 1) sel[y * w + x] = 1;
+    const dot = (cx, cy, r) => { for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) sel[y * w + x] = 1; };
+    for (const e of er) { // Striche in Anteilen der Seite
+      const r = e.r * w, p = e.p.map(([x, y]) => [x * w, y * h]); dot(p[0][0], p[0][1], r);
+      for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay), k = Math.max(1, Math.ceil(l / (r / 3 + .5))); for (let t = 1; t <= k; t++) dot(ax + (bx - ax) * t / k, ay + (by - ay) * t / k, r); }
+    }
+    const d = Uint8Array.from(rgb.d);
+    grid(P, w, h, (x, y, v) => { const i = y * w + x; if (sel[i]) { d[i * 3] = v[0]; d[i * 3 + 1] = v[1]; d[i * 3 + 2] = v[2]; } });
+    return { page: { ...rgb, d }, holes: hs.length, P };
   }
 
   /* ---------- Filter ---------- */
@@ -741,20 +883,30 @@ const Scan = (() => {
     const f = flatten(g, w, h, 1, 0, new Uint8Array(n), mask); for (let i = 0; i < n; i++) { const v = (f[i] - 60) * 1.5; f[i] = v < 0 ? 0 : v > 239 ? 255 : v & 0xF0; }
     return { w, h, d: f };
   }
-  function filter(rgb, mode, strength) {
-    const { w, h, d, mask } = rgb, n = w * h, out = new Uint8ClampedArray(n * 4); let bits = null;
-    if (mode === 'color') {
-      const f = new Uint8Array(n * 3); for (let c = 0; c < 3; c++) flatten(d, w, h, 3, c, f, mask);
-      const lo = 25 + strength * .5, k = 255 / (242 - lo);
-      for (let i = 0, j = 0; j < n * 3; i += 4, j += 3) { out[i] = (f[j] - lo) * k; out[i + 1] = (f[j + 1] - lo) * k; out[i + 2] = (f[j + 2] - lo) * k; out[i + 3] = 255; }
-      return { w, h, rgba: out };
+  function filter(src, mode, strength, opt = {}) {
+    const R = retouch(src, opt), rgb = R.page, { w, h, d, mask } = rgb, n = w * h, out = new Uint8ClampedArray(n * 4); let bits = null;
+    if (mode === 'color') { // echte Farben: nur Schatten ausgleichen, gleicher Faktor für alle Kanäle
+      const P = R.P || papers(rgb);
+      const top = 243, gam = 1 + strength / 80, lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(v / 255, gam);
+      grid(P, w, h, (x, y, v) => {
+        const i = y * w + x, j = i * 3, o = i * 4, k = clamp(top / Math.max(1, .3 * v[0] + .59 * v[1] + .11 * v[2]), .9, 3);
+        if (mask && mask[i]) { out[o] = v[0] * k; out[o + 1] = v[1] * k; out[o + 2] = v[2] * k; } // Rand: Papierfarbe statt Tisch
+        else { out[o] = lut[Math.min(255, d[j] * k) | 0]; out[o + 1] = lut[Math.min(255, d[j + 1] * k) | 0]; out[o + 2] = lut[Math.min(255, d[j + 2] * k) | 0]; }
+        out[o + 3] = 255;
+      });
+      return { w, h, rgba: out, holes: R.holes, page: rgb };
     }
     const g = new Uint8Array(n); for (let i = 0, j = 0; i < n; i++, j += 3) g[i] = (77 * d[j] + 151 * d[j + 1] + 28 * d[j + 2]) >> 8;
-    const f = flatten(g, w, h, 1, 0, new Uint8Array(n), mask);
+    let f;
+    if (mode === 'gray') { // Schatten wie bei Farbe ausgleichen, farbige Flächen bleiben ruhig
+      const P = R.P || papers(rgb); f = new Uint8Array(n);
+      grid(P, w, h, (x, y, v) => { const i = y * w + x; f[i] = mask && mask[i] ? 255 : Math.min(255, g[i] * 255 / Math.max(1, .3 * v[0] + .59 * v[1] + .11 * v[2])); });
+    } else f = flatten(g, w, h, 1, 0, new Uint8Array(n), mask);
     if (mode === 'gray') {
       const lo = 70 + strength * .9, k = 255 / (226 - lo);
       for (let i = 0, j = 0; i < n; i++, j += 4) { const v = (f[i] - lo) * k; out[j] = out[j + 1] = out[j + 2] = v; out[j + 3] = 255; }
-      return { w, h, rgba: out, gray: true };
+      return { w, h, rgba: out, gray: true, holes: R.holes, page: rgb };
     }
     // Schwarzweiss: leicht schärfen, dann Schwelle zwischen Tinte und Papier
     let s = 0, c = 0; for (let i = 0; i < n; i += 3) if (f[i] < 150) { s += f[i]; c++; }
@@ -763,16 +915,16 @@ const Scan = (() => {
     for (let i = 0; i < n; i++) if (u[i] < thr && fs[i] < 232) b[i] = 1;
     despeckle(b, w, h, fs);
     const curves = trace(u, b, w, h, thr);
-    if (curves) return { w, h, curves };
+    if (curves) return { w, h, curves, holes: R.holes, page: rgb };
     smooth(b, w, h); // zu viele Umrisse (Foto): als Pixelbild
     const rb = (w + 7) >> 3; bits = new Uint8Array(rb * h); // 1 = weiss
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = b[i] ? 0 : 255; if (v) bits[y * rb + (x >> 3)] |= 128 >> (x & 7); out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v; out[i * 4 + 3] = 255; }
-    return { w, h, rgba: out, bits };
+    return { w, h, rgba: out, bits, holes: R.holes, page: rgb };
   }
 
-  function warp(img, quad, straight) { // Foto + Ecken -> entzerrte, begradigte Seite in RGB
+  function warp(img, quad, straight, grid) { // Foto + Ecken -> entzerrte, begradigte Seite in RGB
     const p = pageFormat(quad, img.w, img.h); let map = null, info = {};
-    if (straight) { const k = 2200 / Math.max(p.w, p.h), r = straighten(img, quad, Math.round(p.w * k), Math.round(p.h * k)); map = r.map; info = r.info; }
+    if (straight || grid) { const k = 2200 / Math.max(p.w, p.h), W = Math.round(p.w * k), H = Math.round(p.h * k), r = straighten(img, quad, W, H, { straight, grid, mm: W / p.mmW }); map = r.map; info = r.info; }
     const page = sample(img, quad, p.w, p.h, map, false), mask = cleanEdges(page, img, quad);
     return { ...page, mask, mmW: p.mmW, mmH: p.mmH, info };
   }

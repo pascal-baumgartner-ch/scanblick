@@ -29,12 +29,10 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 4.5 16.5 12 9 19.5"/></symbol>
   <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.500 3.5 3 3-2.500L20 17"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.500h10a1.5 1.5 0 0 0 1.5-1.500V8z"/><path d="M13.5 3.500V8.500h5M8.5 13h7M8.5 16.500h5"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.500V17h14.500M2.5 7H17v14.5"/></symbol>
 </svg>
 
 <input type="file" id="lib" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
-<input type="file" id="pdfIn" accept="application/pdf,.pdf" class="sr" tabindex="-1" aria-hidden="true">
 <input type="file" id="cam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
 
 <main id="home" class="screen">
@@ -45,7 +43,7 @@
     <p>Fotografiere ein Dokument oder eine Quittung. Die App schneidet zu und richtet Text und Linien gerade.</p>
   </section>
   <ul id="docs" class="list" aria-label="Dokumente"></ul>
-  <footer id="homeBar" class="bar"><button id="newDoc" class="primary"><svg><use href="#i-camera"/></svg><span>Neues Dokument</span></button><button id="newFromLib" class="icon" aria-label="Neues Dokument aus Fotos oder PDF"><svg><use href="#i-photos"/></svg></button></footer>
+  <footer id="homeBar" class="bar"><button id="newDoc" class="primary"><svg><use href="#i-camera"/></svg><span>Neues Dokument</span></button><button id="newFromLib" class="icon" aria-label="Neues Dokument aus Fotos"><svg><use href="#i-photos"/></svg></button></footer>
   <footer id="selBar" class="bar" hidden><button id="selDel" class="icon danger" aria-label="Ausgewählte Dokumente löschen" disabled><svg><use href="#i-trash"/></svg></button><span id="selInfo" class="selinfo">Dokumente antippen</span><button id="merge" class="primary" disabled>Zusammenführen</button></footer>
 </main>
 
@@ -53,7 +51,7 @@
   <header class="nav"><button id="docBack" class="plain back" aria-label="Zurück zu den Dokumenten"><svg><use href="#i-back"/></svg></button><h1 id="docTitle"></h1><button id="docShare" class="plain strong">Teilen</button></header>
   <p id="sortHint" class="sorthint" hidden>Zum Verschieben eine Seite gedrückt halten und ziehen.</p>
   <ol id="grid" class="grid" aria-label="Seiten"></ol>
-  <footer class="bar"><button id="docDel" class="icon danger" aria-label="Dokument löschen"><svg><use href="#i-trash"/></svg></button><button id="addPage" class="primary"><svg><use href="#i-camera"/></svg><span>Seite hinzufügen</span></button><button id="addLib" class="icon" aria-label="Seiten aus Fotos oder PDF hinzufügen"><svg><use href="#i-photos"/></svg></button></footer>
+  <footer class="bar"><button id="docDel" class="icon danger" aria-label="Dokument löschen"><svg><use href="#i-trash"/></svg></button><button id="addPage" class="primary"><svg><use href="#i-camera"/></svg><span>Seite hinzufügen</span></button><button id="addLib" class="icon" aria-label="Seiten aus Fotos hinzufügen"><svg><use href="#i-photos"/></svg></button></footer>
 </main>
 
 <main id="crop" class="screen dark" hidden>
@@ -67,14 +65,25 @@
 
 <main id="edit" class="screen" hidden>
   <header class="nav"><button id="editCrop" class="plain">Zuschnitt</button><h1 id="editTitle">Seite 1</h1><span></span></header>
-  <div id="view" class="view" aria-label="Vorschau, mit zwei Fingern zoomen"><canvas id="result"></canvas><canvas id="sharp" aria-hidden="true" hidden></canvas></div>
-  <div class="panel">
+  <div id="view" class="view" aria-label="Vorschau, mit zwei Fingern zoomen"><canvas id="result"></canvas><canvas id="sharp" aria-hidden="true" hidden></canvas><canvas id="paint" aria-hidden="true" hidden></canvas></div>
+  <div id="editPanel" class="panel">
     <div class="seg" role="radiogroup" aria-label="Filter">
       <button role="radio" data-mode="bw">Schwarzweiss</button><button role="radio" data-mode="gray">Graustufen</button><button role="radio" data-mode="color">Farbe</button>
     </div>
     <label class="row"><span>Schrift</span><small>heller</small><input type="range" id="strength" min="-40" max="40" step="5" value="0"><small>kräftiger</small></label>
-    <label class="row"><span>Begradigen</span><input type="checkbox" id="straight" class="switch" role="switch" checked></label>
+    <button id="moreBtn" class="row more" aria-expanded="false" aria-controls="more"><span>Mehr</span><small id="moreInfo"></small><svg><use href="#i-next"/></svg></button>
+    <div id="more" class="morebox" hidden>
+      <label class="row"><span>Begradigen</span><input type="checkbox" id="straight" class="switch" role="switch" checked></label>
+      <label class="row"><span>Tabellen ausrichten</span><input type="checkbox" id="grid" class="switch" role="switch" checked></label>
+      <label class="row"><span>Löcher entfernen</span><small id="holeInfo"></small><input type="checkbox" id="holes" class="switch" role="switch" checked></label>
+      <button id="eraseBtn" class="row more"><span>Radierer</span><small id="eraseInfo"></small><svg><use href="#i-next"/></svg></button>
+    </div>
     <div class="actions"><button id="del" class="icon danger" aria-label="Seite löschen"><svg><use href="#i-trash"/></svg></button><button id="editRotate" class="icon" aria-label="Drehen"><svg><use href="#i-rotate"/></svg></button><button id="next" class="second grow">Weitere Seite</button><button id="editOk" class="primary grow">Fertig</button></div>
+  </div>
+  <div id="erasePanel" class="panel" hidden>
+    <p class="muted small">Mit einem Finger über Löcher, Flecken oder Notizen malen. Mit zwei Fingern zoomen und verschieben.</p>
+    <label class="row"><span>Pinsel</span><small>fein</small><input type="range" id="brush" min="6" max="40" step="2" value="16"><small>breit</small></label>
+    <div class="actions"><button id="eraseUndo" class="second grow" disabled>Rückgängig</button><button id="eraseDone" class="primary grow">Fertig</button></div>
   </div>
 </main>
 
@@ -100,6 +109,7 @@
         <li>Prüfe die blauen Ecken. Ziehe sie bei Bedarf auf die Blattecken, die Lupe hilft dabei. Tippe auf <b>Weiter</b>.</li>
         <li>Wähle den Filter. Mit <b>Weitere Seite</b> fotografierst du gleich die nächste Seite.</li>
         <li>Nach der letzten Seite tippst du auf <b>Fertig</b>.</li>
+        <li>Unter <b>Mehr</b> findest du Begradigen, Tabellen ausrichten, Löcher entfernen und den Radierer.</li>
         <li>Gib einen Namen ein und tippe auf <b>Teilen</b>, zum Beispiel an Dateien, Mail oder WhatsApp.</li></ol></details>
       <details><summary>Tipps für gute Fotos</summary><ul>
         <li>Lege das Blatt auf einen dunklen, ruhigen Untergrund.</li>
@@ -117,11 +127,9 @@
         <li>Zum Verschieben eine Seite gedrückt halten und an die neue Stelle ziehen.</li>
         <li>Unter <b>Auswählen</b> tippst du mehrere Dokumente an und kannst sie zusammenführen oder löschen.</li>
         <li>In der Vorschau einer Seite zoomst du mit zwei Fingern. Doppeltippen zoomt hinein oder wieder heraus.</li></ul></details>
-      <details><summary>Fotos und PDFs übernehmen</summary><ul>
-        <li>Tippe unten auf das Bild-Symbol und wähle <b>Aus Fotos</b> oder <b>PDF aus Dateien</b>.</li>
-        <li>Mehrere Fotos werden nacheinander zugeschnitten und Seiten eines Dokuments.</li>
-        <li>Bei einem PDF wählst du einmal den Filter. Alle Seiten werden automatisch zugeschnitten, begradigt und gelesen. Einzelne Seiten passt du danach durch Antippen an.</li>
-        <li>So machst du alte oder schiefe Scans aus anderen Apps nachträglich sauber.</li></ul></details>
+      <details><summary>Fotos übernehmen</summary><ul>
+        <li>Tippe unten auf das Bild-Symbol und wähle ein oder mehrere Fotos aus der Mediathek.</li>
+        <li>Die Fotos werden nacheinander zugeschnitten und Seiten eines Dokuments.</li></ul></details>
       <details><summary>Texterkennung</summary><ul>
         <li>Nach jeder fertigen Seite liest die App den Text im Hintergrund. Unter der Seite steht dann «Text erkannt».</li>
         <li>Im PDF kannst du danach suchen und Text kopieren. Das Scanbild bleibt unverändert.</li>
@@ -145,10 +153,9 @@
     <div class="group">
       <a class="item link" href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener"><span>Tesseract.js 6.0.1<small>Texterkennung im Browser</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
       <a class="item link" href="https://github.com/naptha/tesseract.js-core" target="_blank" rel="noopener"><span>tesseract.js-core 6.0.0<small>Tesseract OCR als WebAssembly</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
-      <a class="item link" href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener"><span>PDF.js 6.2.108<small>PDFs öffnen, von Mozilla</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
       <a class="item link" href="https://github.com/tesseract-ocr/tessdata_fast" target="_blank" rel="noopener"><span>Tesseract-Sprachdaten<small>Deutsch, Englisch, Französisch, Italienisch</small></span><span class="val">Apache-2.0</span><svg><use href="#i-next"/></svg></a>
     </div>
-    <p class="foot">Blatterkennung, Begradigung, Filter, Fax-Kompression und PDF-Erstellung sind ohne fremde Bibliotheken selbst geschrieben. PDF.js wird nur zum Öffnen importierter PDFs verwendet.</p>
+    <p class="foot">Blatterkennung, Begradigung, Filter, Fax-Kompression und PDF-Erstellung sind ohne fremde Bibliotheken selbst geschrieben.</p>
     <p id="version" class="ver"></p>
   </div>
 </main>
@@ -161,21 +168,6 @@
   <p id="textInfo" class="muted small" role="status"></p>
   <button id="share" class="primary wide" disabled><svg><use href="#i-share"/></svg><span>Teilen</span></button>
   <button id="pdfClose" class="plain wide">Später</button>
-</dialog>
-<dialog id="pick" aria-labelledby="pickTitle">
-  <h2 id="pickTitle" tabindex="-1" autofocus>Seiten hinzufügen</h2>
-  <button id="pickPhotos" class="second wide gap"><svg><use href="#i-photos"/></svg>Aus Fotos</button>
-  <button id="pickPdf" class="second wide gap"><svg><use href="#i-doc"/></svg>PDF aus Dateien</button>
-  <button id="pickNo" class="plain wide">Abbrechen</button>
-</dialog>
-<dialog id="pdfMode" aria-labelledby="pmTitle">
-  <h2 id="pmTitle" tabindex="-1" autofocus>PDF verbessern</h2>
-  <p id="pmInfo" class="muted"></p>
-  <div class="seg pmseg" role="radiogroup" aria-label="Filter für alle Seiten"><button role="radio" data-pm="bw">Schwarzweiss</button><button role="radio" data-pm="gray">Graustufen</button><button role="radio" data-pm="color">Farbe</button></div>
-  <label class="row"><span>Begradigen</span><input type="checkbox" id="pmStraight" class="switch" role="switch" checked></label>
-  <p class="muted small">Jede Seite wird zugeschnitten und verbessert. Danach kannst du einzelne Seiten antippen und anpassen.</p>
-  <button id="pmGo" class="primary wide">Verbessern</button>
-  <button id="pmNo" class="plain wide">Abbrechen</button>
 </dialog>
 <dialog id="ask"><h2 id="askTitle"></h2><p id="askText" class="muted"></p><button id="askYes" class="primary wide"></button><button id="askNo" class="plain wide"></button></dialog>
 <div id="busy" class="busy" role="status" hidden><div><i></i><span id="busyText"></span></div></div>

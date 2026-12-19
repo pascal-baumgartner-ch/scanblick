@@ -2,7 +2,7 @@
 /* Rechnet im Hintergrund, damit die Bedienung flüssig bleibt. */
 'use strict';
 importScripts('scan.js', 'g4.js');
-let photo = null, page = null;
+let photo = null, page = null, clean = null;
 // Schwarzweiss-Bild verlustfrei packen (1 Bit pro Pixel, PNG-Prädiktor «Up», Deflate)
 async function packBits(bits, w, h) {
   const rb = (w + 7) >> 3, raw = new Uint8Array((rb + 1) * h);
@@ -20,19 +20,19 @@ async function png({ w, h, d }) {
 }
 const ops = {
   load({ w, h, buf }) { photo = { w, h, d: new Uint8ClampedArray(buf) }; page = null; return Scan.detect(photo); },
-  warp({ quad, straight }) { page = null; page = Scan.warp(photo, quad, straight); return { w: page.w, h: page.h, mmW: page.mmW, mmH: page.mmH, info: page.info }; },
-  async filter({ mode, strength }) {
-    const r = Scan.filter(page, mode, strength);
+  warp({ quad, straight, grid }) { page = clean = null; page = Scan.warp(photo, quad, straight, grid); return { w: page.w, h: page.h, mmW: page.mmW, mmH: page.mmH, info: page.info }; },
+  async filter({ mode, strength, holes, erase }) {
+    const r = Scan.filter(page, mode, strength, { holes, erase }); clean = r.page; // bereinigt auch für die Texterkennung
     if (r.curves) { // Schwarzweiss: doppelt feines Raster (bis 600 dpi)
       const K = 2, g = G4(r.w * K); Scan.rows(r.curves, r.w, r.h, K, l => g.line(l));
-      return { w: r.w, h: r.h, path: Scan.pathData(r.curves), fax: g.end().buffer, fw: r.w * K, fh: r.h * K };
+      return { w: r.w, h: r.h, path: Scan.pathData(r.curves), fax: g.end().buffer, fw: r.w * K, fh: r.h * K, holes: r.holes };
     }
-    const out = { w: r.w, h: r.h, rgba: r.rgba.buffer };
+    const out = { w: r.w, h: r.h, rgba: r.rgba.buffer, holes: r.holes };
     if (r.bits) out.packed = await packBits(r.bits, r.w, r.h);
     return out;
   },
-  async ocr() { return page && png(Scan.ocrGray(page)); },
-  free() { photo = page = null; return true; },
+  async ocr() { return page && png(Scan.ocrGray(clean || page)); },
+  free() { photo = page = clean = null; return true; },
 };
 onmessage = async ({ data }) => {
   try { const r = await ops[data.op](data); postMessage({ id: data.id, r }, r && r.rgba ? [r.rgba] : []); }
